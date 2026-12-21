@@ -1,0 +1,34 @@
+---
+- name: Configure Tech Fest web servers
+  hosts: web
+  become: true
+
+  tasks:
+    - name: Wait for first-boot setup to finish
+      ansible.builtin.command: cloud-init status --wait
+      changed_when: false
+
+    - name: Update packages
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+        upgrade: safe
+        lock_timeout: 600
+
+    - name: Install Nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        lock_timeout: 600
+
+    - name: Copy Tech Fest page
+      ansible.builtin.template:
+        src: templates/index.html.j2
+        dest: /var/www/html/index.html
+        mode: "0644"
+
+    - name: Start and enable Nginx
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
